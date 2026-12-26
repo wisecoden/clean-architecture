@@ -1,114 +1,145 @@
-﻿using CleanArch.Application.Interfaces;
-using CleanArch.Application.Services;
+using CleanArch.Application.Interfaces;
 using CleanArch.Application.ViewModels;
-using Microsoft.AspNetCore.Http.HttpResults;
+using CleanArch.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CleanArch.MVC.Controllers
 {
+    [Authorize]
     public class ProductsController : Controller
-    {   
+    {
         private readonly IProductService _productService;
         private readonly ICategoryService _categoryService;
-        public ProductsController(IProductService productAppService, ICategoryService categoryService)
+
+        public ProductsController(IProductService productService, ICategoryService categoryService)
         {
-            _productService = productAppService;
+            _productService = productService;
             _categoryService = categoryService;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
-        {   
-            var result = await _productService.GetProducts();
+        {
+            var result = await _productService.GetProductsAsync();
             return View(result);
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Details(int? id)
         {
-            var categories = await _categoryService.GetAllAsync();
-            ViewBag.Categories = new MultiSelectList(categories, "Id", "Name");
-            return View();
-        }
+            if (id == null)
+                return NotFound();
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Create(ProductViewModel product)
-        {
-            if (ModelState.IsValid)
-            {   
-                _productService.Add(product);
-                return RedirectToAction(nameof(Index));
-            }
-            var categories = _categoryService.GetAllAsync().Result;
-            ViewBag.Categories = new MultiSelectList(categories, "Id", "Name", product.CategoryIds);
-            return View(product);
-        }
-
-        [HttpGet()]
-        public async Task<IActionResult> Edit(int? id) 
-        {
-
-            if (id == null) return NotFound();
-
-            var productVM = await _productService.GetById(id);
-
-            if (productVM == null) return NotFound();
-
-            return View(productVM);
-        }
-
-
-        [HttpPost()]
-        public IActionResult Edit(ProductViewModel productVM)
-        {
-            if (ModelState.IsValid) {
-
-                try 
-                {
-                    _productService.Update(productVM);
-                }
-                catch (Exception)
-                {
-                    throw;
-                }
-                return RedirectToAction(nameof(Index));
-                
-            }
+            var productVM = await _productService.GetByIdAsync(id);
+            if (productVM == null)
+                return NotFound();
 
             return View(productVM);
         }
 
         [HttpGet]
-        public async Task<IActionResult> Details(int? id) { 
-            if(id == null) return NotFound();
-            
-            var productVM = await _productService.GetById(id);
-
-            if (productVM == null) return NotFound();
-
-            return View(productVM);
-
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Create()
+        {
+            await PopulateCategoriesViewBagAsync();
+            return View(new ProductViewModel());
         }
 
-        [HttpGet()]
+        [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(ProductViewModel product)
+        {
+            if (ModelState.IsValid)
+            {
+                await _productService.AddAsync(product);
+                return RedirectToAction(nameof(Index));
+            }
+
+            await PopulateCategoriesViewBagAsync(product.CategoryIds);
+            return View(product);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null)
+                return NotFound();
+
+            var productVM = await _productService.GetByIdAsync(id);
+            if (productVM == null)
+                return NotFound();
+
+            await PopulateCategoriesViewBagAsync(productVM.CategoryIds);
+            return View(productVM);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(ProductViewModel productVM)
+        {
+            if (ModelState.IsValid)
+            {
+                var result = await _productService.UpdateAsync(productVM);
+                if (!result.Success)
+                {
+                    foreach (var error in result.Errors)
+                        ModelState.AddModelError(string.Empty, error);
+
+                    await PopulateCategoriesViewBagAsync(productVM.CategoryIds);
+                    return View(productVM);
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            await PopulateCategoriesViewBagAsync(productVM.CategoryIds);
+            return View(productVM);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null) return NotFound();
+            if (id == null)
+                return NotFound();
 
-            var productVM = await _productService.GetById(id);
-
-            if (productVM == null) return NotFound();
+            var productVM = await _productService.GetByIdAsync(id);
+            if (productVM == null)
+                return NotFound();
 
             return View(productVM);
         }
 
-        [HttpPost(), ActionName("Delete")]
-        public IActionResult DeleteConfirmed(int id)
-        { 
-            _productService.Remove(id);
-            return RedirectToAction("Index");
+        [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = AppRoles.Admin)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var result = await _productService.RemoveAsync(id);
+            if (!result.Success)
+            {
+                var productVM = await _productService.GetByIdAsync(id);
+                if (productVM == null)
+                    return NotFound();
+
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error);
+
+                return View("Delete", productVM);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task PopulateCategoriesViewBagAsync(IEnumerable<int>? selectedIds = null)
+        {
+            var categories = await _categoryService.GetAllAsync();
+            ViewBag.Categories = new MultiSelectList(categories, "Id", "Name", selectedIds);
         }
     }
 }

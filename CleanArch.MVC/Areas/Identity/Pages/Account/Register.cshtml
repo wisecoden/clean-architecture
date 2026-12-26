@@ -1,0 +1,16 @@
+@page
+@model CleanArch.MVC.Areas.Identity.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Restricted Registration";
+}
+
+<div class="py-4">
+    <div class="alert alert-warning">
+        <h4 class="alert-heading">Cadastro Restrito</h4>
+        <p class="mb-2">
+            Este é um sistema interno corporativo. O cadastro de novos colaboradores é realizado exclusivamente por um <strong>Administrador</strong> autenticado no menu <em>Team</em>.
+        </p>
+        <hr />
+        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary btn-sm">Ir para o Login</a>
+    </div>
+</div>

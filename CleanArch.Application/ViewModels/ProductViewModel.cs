@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CleanArch.Application.ViewModels
 {
@@ -12,27 +7,27 @@ namespace CleanArch.Application.ViewModels
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage ="The name is required")]
+        [Required(ErrorMessage = "The name is required")]
         [MinLength(3)]
         [MaxLength(100)]
         [DisplayName("Name")]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "The Description is required")]
         [MinLength(5)]
         [MaxLength(200)]
         [DisplayName("Description")]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "The Price is required")]
-        [Range(1, 99999.99)]
-        [DisplayFormat(DataFormatString ="{0:C2}")]
+        [Range(0.01, 99999.99, ErrorMessage = "Price must be between 0.01 and 99,999.99")]
+        [DisplayFormat(DataFormatString = "{0:C2}")]
         [DisplayName("Price")]
         public decimal Price { get; set; }
 
-        public List<int> CategoryIds { get; set; } = new List<int>();
+        public List<int> CategoryIds { get; set; } = new();
 
+        [DisplayName("Categories")]
+        public List<string> CategoryNames { get; set; } = new();
     }
-
-
 }

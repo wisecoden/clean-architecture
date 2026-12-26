@@ -1,4 +1,4 @@
-﻿using CleanArch.Domain.Entities;
+using CleanArch.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,15 +11,16 @@ namespace CleanArch.Infra.Data.EntityConfigurations
             builder.HasKey(ip => ip.Id);
 
             builder.Property(ip => ip.Price)
-                   .HasColumnType("decimal(18,2)")
-                   .IsRequired();
+                .HasColumnType("decimal(18,2)")
+                .IsRequired();
 
             builder.Property(ip => ip.Quantity)
-                   .IsRequired();
+                .IsRequired();
 
             builder.HasOne(ip => ip.Product)
-                   .WithMany()
-                   .HasForeignKey(ip => ip.ProductId);
+                .WithMany()
+                .HasForeignKey(ip => ip.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

@@ -1,20 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using CleanArch.Domain.Entities;
 
 namespace CleanArch.Domain.Interfaces
 {
     public interface IProductRepository
     {
-       Task< IEnumerable<Product>> GetProducts(); 
-
-       Task<Product> GetById(int? id);
-        
-        void Add(Product product);
-        void Update(Product product);
-        void Remove(Product product);
+        Task<IEnumerable<Product>> GetProductsAsync();
+        Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<int> ids);
+        Task<Product?> GetByIdAsync(int? id);
+        Task<bool> HasSalesAsync(int productId);
+        Task AddAsync(Product product);
+        Task UpdateAsync(Product product);
+        Task RemoveAsync(Product product);
     }
 }

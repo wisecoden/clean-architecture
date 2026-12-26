@@ -1,14 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
 using CleanArch.Infra.Data.Context;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace CleanArch.Infra.Data.Repositories
 {
@@ -24,14 +17,29 @@ namespace CleanArch.Infra.Data.Repositories
         public async Task<IEnumerable<Invoice>> GetAllAsync()
         {
             return await _context.Invoices
+                .AsNoTracking()
                 .Include(i => i.InvoiceProducts)
+                    .ThenInclude(ip => ip.Product)
+                .OrderByDescending(i => i.CreatedAt)
                 .ToListAsync();
         }
 
-        public async Task<Invoice> GetByIdAsync(int id)
+        public async Task<IEnumerable<Invoice>> GetByUserIdAsync(string userId)
+        {
+            return await _context.Invoices
+                .AsNoTracking()
+                .Where(i => i.UserId == userId)
+                .Include(i => i.InvoiceProducts)
+                    .ThenInclude(ip => ip.Product)
+                .OrderByDescending(i => i.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<Invoice?> GetByIdAsync(int id)
         {
             return await _context.Invoices
                 .Include(i => i.InvoiceProducts)
+                    .ThenInclude(ip => ip.Product)
                 .FirstOrDefaultAsync(i => i.Id == id);
         }
 
@@ -44,7 +52,7 @@ namespace CleanArch.Infra.Data.Repositories
         public async Task DeleteAsync(Invoice invoice)
         {
             _context.Invoices.Remove(invoice);
-            await _context.SaveChangesAsync(); 
+            await _context.SaveChangesAsync();
         }
     }
 }

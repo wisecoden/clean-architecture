@@ -17,7 +17,11 @@ obj/
 # Rider (caso use JetBrains)
 .idea/
 
-# Configurações específicas temporárias
+# ConfiguraÃ§Ãµes especÃ­ficas temporÃ¡rias
 *.swp
 *.bak
 *.tmp
+
+# MÃ­dias locais de gravaÃ§Ã£o
+*.mkv
+*.mp4

@@ -1,54 +1,70 @@
-﻿@model IEnumerable<CleanArch.Application.ViewModels.ProductViewModel>
+@model IEnumerable<CleanArch.Application.ViewModels.ProductViewModel>
+@using CleanArch.Domain.Constants
 
 @{
-	ViewData["Title"] = "Products Management";
-
+    ViewData["Title"] = "Products Catalog";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
 }
 
-<style>
-	.modal-lg{
-		max-width:80%;
-	}
-
-</style>
- <div>
-	 <h2>@ViewData["Title"]</h2>
- </div>
- 	 <hr />
- <div class="row">
-	<div class="col-md-12 mb-2">
-		<div class="d-flex justify-content-start">
-			<a asp-action="Create" class="btn btn-primary">
-				Register New
-			</a>
-		</div>
-	</div>
- </div>
-<div class="mb-4"></div>
-<div class="table-responsive">
-	<table class="table table-striped">
-		<thead class="table-light">
-			<tr>
-				<th scope="col">@Html.DisplayNameFor(model => model.Name)</th>
-				<th scope="col">@Html.DisplayNameFor(model => model.Description)</th>
-				<th scope="col">@Html.DisplayNameFor(model => model.Price)</th>
-				<th scope="col"></th>
-			</tr>
-		</thead>
-		<tbody>
-			@foreach (var item in Model)
-			{
-				<tr>
-					<td>@Html.DisplayFor(modelItem => item.Name)</td>
-					<td>@Html.DisplayFor(modelItem => item.Description)</td>
-					<td>@Html.DisplayFor(modelItem => item.Price)</td>
-					<td class="text-center">
-						<a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm" aria-label="Edit @item.Name">Edit</a>
-						<a asp-action="Details" asp-route-id="@item.Id" class="btn btn-primary btn-sm" aria-label="View details for @item.Name">Details</a>
-						<a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm" aria-label="Delete @item.Name">Delete</a>
-					</td>
-				</tr>
-			}
-		</tbody>
-	</table>
+<div class="d-flex justify-content-between align-items-center">
+    <h2>@ViewData["Title"]</h2>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">Register New</a>
+    }
 </div>
+<hr />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Nenhum produto cadastrado no catálogo da empresa.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">@Html.DisplayNameFor(model => model.Name)</th>
+                    <th scope="col">@Html.DisplayNameFor(model => model.Description)</th>
+                    <th scope="col">Categories</th>
+                    <th scope="col">@Html.DisplayNameFor(model => model.Price)</th>
+                    <th scope="col" class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@Html.DisplayFor(modelItem => item.Name)</td>
+                        <td>@Html.DisplayFor(modelItem => item.Description)</td>
+                        <td>
+                            @if (item.CategoryNames.Any())
+                            {
+                                foreach (var category in item.CategoryNames)
+                                {
+                                    <span class="badge bg-secondary me-1">@category</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@Html.DisplayFor(modelItem => item.Price)</td>
+                        <td class="text-center">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Details</a>
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Delete</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using CleanArch.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,17 +10,22 @@ namespace CleanArch.Infra.Data.EntityConfigurations
         {
             builder.HasKey(pc => new { pc.ProductId, pc.CategoryId });
 
+            builder.HasOne(pc => pc.Product)
+                .WithMany(p => p.ProductCategories)
+                .HasForeignKey(pc => pc.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
 
-            builder
-              .HasOne(pc => pc.Product)
-              .WithMany(p => p.ProductCategories)
-              .HasForeignKey(pc => pc.ProductId);
-
-            builder
-                .HasOne(pc => pc.Category)
+            builder.HasOne(pc => pc.Category)
                 .WithMany(c => c.ProductCategories)
-                .HasForeignKey(pc => pc.CategoryId);
+                .HasForeignKey(pc => pc.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
 
+            builder.HasData(
+                new ProductCategory { ProductId = 1, CategoryId = 3 },
+                new ProductCategory { ProductId = 2, CategoryId = 3 },
+                new ProductCategory { ProductId = 3, CategoryId = 3 },
+                new ProductCategory { ProductId = 4, CategoryId = 2 }
+            );
         }
     }
 }

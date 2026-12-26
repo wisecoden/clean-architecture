@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using AutoMapper;
 using CleanArch.Application.Interfaces;
+using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
@@ -13,52 +8,105 @@ namespace CleanArch.Application.Services
 {
     public class ProductService : IProductService
     {
-        private  IProductRepository _productRepository;
-        private readonly IMapper _mapper;
+        private readonly IProductRepository _productRepository;
+        private readonly ICategoryRepository _categoryRepository;
+        private readonly ICurrentUserService _currentUserService;
 
-        public ProductService(IMapper mapper, IProductRepository productRepository) {
-            _mapper = mapper;
-            _productRepository = productRepository;
-        }
-        public void Add(ProductViewModel product)
+        public ProductService(
+            IProductRepository productRepository,
+            ICategoryRepository categoryRepository,
+            ICurrentUserService currentUserService)
         {
-            var mapProduct = _mapper.Map<Product>(product);
+            _productRepository = productRepository;
+            _categoryRepository = categoryRepository;
+            _currentUserService = currentUserService;
+        }
 
-            if (product.CategoryIds != null && product.CategoryIds.Any())
+        public async Task<IEnumerable<ProductViewModel>> GetProductsAsync()
+        {
+            var products = await _productRepository.GetProductsAsync();
+            return products.Select(p => p.ToViewModel()).ToList();
+        }
+
+        public async Task<ProductViewModel?> GetByIdAsync(int? id)
+        {
+            var product = await _productRepository.GetByIdAsync(id);
+            return product?.ToViewModel();
+        }
+
+        public async Task AddAsync(ProductViewModel model)
+        {
+            EnsureAdmin();
+
+            var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
+            var product = model.ToEntity(allowedCategoryIds);
+
+            await _productRepository.AddAsync(product);
+        }
+
+        public async Task<ServiceResultViewModel> UpdateAsync(ProductViewModel model)
+        {
+            if (!_currentUserService.IsAdmin)
+                return ServiceResultViewModel.Fail("Apenas administradores podem editar produtos.");
+
+            var existing = await _productRepository.GetByIdAsync(model.Id);
+            if (existing == null)
+                return ServiceResultViewModel.Fail("Produto não encontrado.");
+
+            existing.Name = model.Name.Trim();
+            existing.Description = model.Description.Trim();
+            existing.Price = model.Price;
+
+            var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
+            existing.ProductCategories.Clear();
+            foreach (var categoryId in allowedCategoryIds)
             {
-                mapProduct.ProductCategories = product.CategoryIds
-                    .Select(categoryId => new ProductCategory
-                    {
-                        CategoryId = categoryId,
-                        Product = mapProduct
-                    }).ToList();
+                existing.ProductCategories.Add(new ProductCategory
+                {
+                    ProductId = existing.Id,
+                    CategoryId = categoryId
+                });
             }
 
-            _productRepository.Add(mapProduct);
+            await _productRepository.UpdateAsync(existing);
+            return ServiceResultViewModel.Ok();
         }
 
-        public async Task<ProductViewModel> GetById(int? id)
+        public async Task<ServiceResultViewModel> RemoveAsync(int? id)
         {
-            var result = await _productRepository.GetById(id);
-            return _mapper.Map<ProductViewModel>(result);
+            if (!_currentUserService.IsAdmin)
+                return ServiceResultViewModel.Fail("Apenas administradores podem excluir produtos.");
+
+            var product = await _productRepository.GetByIdAsync(id);
+            if (product == null)
+                return ServiceResultViewModel.Fail("Produto não encontrado.");
+
+            if (await _productRepository.HasSalesAsync(product.Id))
+                return ServiceResultViewModel.Fail("Não é possível excluir este produto pois ele já está vinculado a vendas registradas.");
+
+            await _productRepository.RemoveAsync(product);
+            return ServiceResultViewModel.Ok();
         }
 
-        public async Task<IEnumerable<ProductViewModel>> GetProducts()
+        private void EnsureAdmin()
         {
-            var result = await _productRepository.GetProducts();
-            return _mapper.Map<IEnumerable<ProductViewModel>>(result);
+            if (!_currentUserService.IsAdmin)
+                throw new UnauthorizedAccessException("Apenas administradores podem gerenciar o catálogo de produtos.");
         }
 
-        public void Remove(int? id)
+        private async Task<List<int>> FilterAllowedCategoryIdsAsync(IEnumerable<int>? requestedIds)
         {
-            var product = _productRepository.GetById(id).Result;
-            _productRepository.Remove(product);
-        }
+            if (requestedIds == null)
+                return new List<int>();
 
-        public void Update(ProductViewModel product)
-        {
-            var mapProduct = _mapper.Map<Product>(product);
-            _productRepository.Update(mapProduct);
+            var distinctRequested = requestedIds.Distinct().ToList();
+            if (distinctRequested.Count == 0)
+                return new List<int>();
+
+            var allowedCategories = await _categoryRepository.GetAllAsync();
+            var allowedSet = allowedCategories.Select(c => c.Id).ToHashSet();
+
+            return distinctRequested.Where(id => allowedSet.Contains(id)).ToList();
         }
     }
 }

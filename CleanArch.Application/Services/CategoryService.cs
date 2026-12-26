@@ -1,37 +1,29 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using AutoMapper;
 using CleanArch.Application.Interfaces;
+using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
-using CleanArch.Domain.Entities;
-using CleanArch.Domain.Interfaces.CleanArch.Domain.Interfaces;
+using CleanArch.Domain.Interfaces;
 
 namespace CleanArch.Application.Services
 {
     public class CategoryService : ICategoryService
     {
-        private readonly ICategoryRepository _categoryrepository;
-        private readonly IMapper _mapper;
+        private readonly ICategoryRepository _categoryRepository;
 
-        public CategoryService(ICategoryRepository categoryrepository, IMapper mapper)
+        public CategoryService(ICategoryRepository categoryRepository)
         {
-            _categoryrepository = categoryrepository;
-            _mapper = mapper;
+            _categoryRepository = categoryRepository;
         }
 
         public async Task<IEnumerable<CategoryViewModel>> GetAllAsync()
         {
-            var entities = await _categoryrepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<CategoryViewModel>>(entities);
+            var entities = await _categoryRepository.GetAllAsync();
+            return entities.Select(c => c.ToViewModel()).ToList();
         }
 
-        public async Task<CategoryViewModel> GetByIdAsync(int id)
+        public async Task<CategoryViewModel?> GetByIdAsync(int id)
         {
-            var entity = await _categoryrepository.GetByIdAsync(id);
-            return _mapper.Map<CategoryViewModel>(entity);
+            var entity = await _categoryRepository.GetByIdAsync(id);
+            return entity?.ToViewModel();
         }
     }
 }

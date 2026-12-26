@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using CleanArch.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,7 +14,9 @@ namespace CleanArch.Infra.Data.EntityConfigurations
                 .HasMaxLength(100)
                 .IsRequired();
 
-            
+            builder.HasIndex(c => c.Name)
+                .IsUnique();
+
             builder.HasData(
                 new Category { Id = 1, Name = "Mercearia" },
                 new Category { Id = 2, Name = "Ferragem" },

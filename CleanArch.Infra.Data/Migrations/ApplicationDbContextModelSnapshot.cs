@@ -37,7 +37,10 @@ namespace CleanArch.Infra.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Categories", (string)null);
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
 
                     b.HasData(
                         new
@@ -68,16 +71,26 @@ namespace CleanArch.Infra.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("SellerEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<decimal>("Total")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Invoices", (string)null);
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("Invoices");
                 });
 
             modelBuilder.Entity("CleanArch.Domain.Entities.InvoiceProduct", b =>
@@ -106,7 +119,7 @@ namespace CleanArch.Infra.Data.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("InvoiceProducts", (string)null);
+                    b.ToTable("InvoiceProducts");
                 });
 
             modelBuilder.Entity("CleanArch.Domain.Entities.Product", b =>
@@ -133,29 +146,38 @@ namespace CleanArch.Infra.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Products", (string)null);
+                    b.HasIndex("Name");
+
+                    b.ToTable("Products");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Description = "Caderno Espiral Capa de Surf",
-                            Name = "Caderno",
-                            Price = 9.45m
+                            Description = "Caderno Espiral Capa Dura 200 Folhas",
+                            Name = "Caderno Universitário",
+                            Price = 18.90m
                         },
                         new
                         {
                             Id = 2,
-                            Description = "Borracha Branca pequena",
-                            Name = "Borracha",
-                            Price = 3.23m
+                            Description = "Caneta ponta fina 0.7mm",
+                            Name = "Caneta Esferográfica Azul",
+                            Price = 3.50m
                         },
                         new
                         {
                             Id = 3,
-                            Description = "Estojo de pano",
-                            Name = "Estojo",
-                            Price = 5.56m
+                            Description = "Borracha macia com cinta plástica",
+                            Name = "Borracha Branca",
+                            Price = 2.50m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Chave de fenda cruzada em aço cromo-vanádio",
+                            Name = "Chave Phillips 1/4x6",
+                            Price = 24.90m
                         });
                 });
 
@@ -171,7 +193,29 @@ namespace CleanArch.Infra.Data.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("ProductCategories", (string)null);
+                    b.ToTable("ProductCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            ProductId = 1,
+                            CategoryId = 3
+                        },
+                        new
+                        {
+                            ProductId = 2,
+                            CategoryId = 3
+                        },
+                        new
+                        {
+                            ProductId = 3,
+                            CategoryId = 3
+                        },
+                        new
+                        {
+                            ProductId = 4,
+                            CategoryId = 2
+                        });
                 });
 
             modelBuilder.Entity("CleanArch.Infra.Data.Identity.ApplicationUser", b =>
@@ -376,6 +420,15 @@ namespace CleanArch.Infra.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CleanArch.Domain.Entities.Invoice", b =>
+                {
+                    b.HasOne("CleanArch.Infra.Data.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CleanArch.Domain.Entities.InvoiceProduct", b =>
                 {
                     b.HasOne("CleanArch.Domain.Entities.Invoice", "Invoice")
@@ -387,7 +440,7 @@ namespace CleanArch.Infra.Data.Migrations
                     b.HasOne("CleanArch.Domain.Entities.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Invoice");

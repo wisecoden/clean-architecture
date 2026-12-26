@@ -1,15 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using AutoMapper;
 using CleanArch.Application.Interfaces;
+using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace CleanArch.Application.Services
 {
@@ -17,84 +10,103 @@ namespace CleanArch.Application.Services
     {
         private readonly IInvoiceRepository _invoiceRepository;
         private readonly IProductRepository _productRepository;
-        private readonly IMapper _mapper;
+        private readonly ICurrentUserService _currentUserService;
 
-        public InvoiceService(IInvoiceRepository invoiceRepository, IMapper mapper, IProductRepository productRepository)
+        public InvoiceService(
+            IInvoiceRepository invoiceRepository,
+            IProductRepository productRepository,
+            ICurrentUserService currentUserService)
         {
             _invoiceRepository = invoiceRepository;
-            _mapper = mapper;
             _productRepository = productRepository;
+            _currentUserService = currentUserService;
         }
 
         public async Task<IEnumerable<InvoiceViewModel>> GetAllAsync()
         {
-            var invoices = await _invoiceRepository.GetAllAsync();
-            var invoiceVMs = _mapper.Map<IEnumerable<InvoiceViewModel>>(invoices);
-
-            var products = await _productRepository.GetProducts();
-            var productDict = products.ToDictionary(p => p.Id, p => p.Name);
-
-            foreach (var invoice in invoiceVMs)
+            if (_currentUserService.IsAdmin)
             {
-                foreach (var item in invoice.InvoiceProducts)
-                {
-                    item.ProductName = productDict.TryGetValue(item.ProductId, out var name)
-                        ? name
-                        : $"Produto ID {item.ProductId}";
-                }
+                var allInvoices = await _invoiceRepository.GetAllAsync();
+                return allInvoices.Select(i => i.ToViewModel()).ToList();
             }
 
-            return invoiceVMs;
-        }
-        
+            var userId = _currentUserService.UserId;
+            if (string.IsNullOrWhiteSpace(userId))
+                return Enumerable.Empty<InvoiceViewModel>();
 
-        public async Task<InvoiceViewModel> GetByIdAsync(int id)
+            var sellerInvoices = await _invoiceRepository.GetByUserIdAsync(userId);
+            return sellerInvoices.Select(i => i.ToViewModel()).ToList();
+        }
+
+        public async Task<InvoiceViewModel?> GetByIdAsync(int id)
         {
             var invoice = await _invoiceRepository.GetByIdAsync(id);
-            var invoiceVM = _mapper.Map<InvoiceViewModel>(invoice);
+            if (invoice == null)
+                return null;
 
-            var products = await _productRepository.GetProducts();
-            var productDict = products.ToDictionary(p => p.Id, p => p.Name);
+            if (!_currentUserService.IsAdmin && invoice.UserId != _currentUserService.UserId)
+                return null;
 
-            foreach (var item in invoiceVM.InvoiceProducts)
-            {
-                item.ProductName = productDict.TryGetValue(item.ProductId, out var name)
-                    ? name
-                    : $"Produto ID {item.ProductId}";
-            }
-
-            return invoiceVM;
+            return invoice.ToViewModel();
         }
 
         public async Task<ServiceResultViewModel> CreateAsync(InvoiceViewModel model)
         {
-            // Filtra produtos válidos
-            model.InvoiceProducts = model.InvoiceProducts?
+            var userId = _currentUserService.UserId;
+            if (string.IsNullOrWhiteSpace(userId))
+                return ServiceResultViewModel.Fail("Usuário não autenticado.");
+
+            var selectedItems = model.InvoiceProducts?
                 .Where(p => p.IsSelected && p.Quantity > 0 && p.ProductId > 0)
                 .ToList() ?? new List<InvoiceProductViewModel>();
 
-            if (!model.InvoiceProducts.Any())
-                return ServiceResultViewModel.Fail("Selecione pelo menos um produto com quantidade.");
+            if (!selectedItems.Any())
+                return ServiceResultViewModel.Fail("Selecione pelo menos um produto com quantidade válida.");
 
-            // Cálculo do total
-            model.Total = model.InvoiceProducts.Sum(p => p.Quantity * p.Price);
+            var productIds = selectedItems.Select(p => p.ProductId).Distinct().ToList();
+            var dbProducts = (await _productRepository.GetByIdsAsync(productIds))
+                .ToDictionary(p => p.Id);
 
-            // Outras validações de negócio podem ser adicionadas aqui
+            if (dbProducts.Count != productIds.Count)
+                return ServiceResultViewModel.Fail("Um ou mais produtos selecionados são inválidos.");
 
-            // Persistência
-            var invoice = _mapper.Map<Invoice>(model);
+            var invoiceProducts = selectedItems
+                .GroupBy(p => p.ProductId)
+                .Select(group =>
+                {
+                    var dbProduct = dbProducts[group.Key];
+                    return new InvoiceProduct
+                    {
+                        ProductId = dbProduct.Id,
+                        Quantity = group.Sum(item => item.Quantity),
+                        Price = dbProduct.Price
+                    };
+                })
+                .ToList();
+
+            var invoice = new Invoice
+            {
+                UserId = userId,
+                SellerEmail = _currentUserService.Email ?? "Desconhecido",
+                CreatedAt = DateTime.Now,
+                Total = invoiceProducts.Sum(ip => ip.Quantity * ip.Price),
+                InvoiceProducts = invoiceProducts
+            };
+
             await _invoiceRepository.AddAsync(invoice);
-
             return ServiceResultViewModel.Ok();
         }
 
         public async Task DeleteAsync(int id)
         {
+            if (!_currentUserService.IsAdmin)
+                throw new UnauthorizedAccessException("Apenas administradores podem excluir vendas.");
+
             var invoice = await _invoiceRepository.GetByIdAsync(id);
-            if (invoice == null) return;
+            if (invoice == null)
+                return;
 
             await _invoiceRepository.DeleteAsync(invoice);
         }
-
     }
 }

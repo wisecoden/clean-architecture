@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
 using CleanArch.Infra.Data.Context;
@@ -12,37 +7,65 @@ namespace CleanArch.Infra.Data.Repositories
 {
     public class ProductRepository : IProductRepository
     {
-        private ApplicationDbContext _context;
-        public ProductRepository(ApplicationDbContext context) {
+        private readonly ApplicationDbContext _context;
+
+        public ProductRepository(ApplicationDbContext context)
+        {
             _context = context;
         }
 
-        public async Task<IEnumerable<Product>> GetProducts()
+        public async Task<IEnumerable<Product>> GetProductsAsync()
         {
-            return await _context.Products.ToListAsync();
+            return await _context.Products
+                .AsNoTracking()
+                .Include(p => p.ProductCategories)
+                    .ThenInclude(pc => pc.Category)
+                .OrderBy(p => p.Name)
+                .ToListAsync();
         }
 
-        public async Task<Product> GetById(int? id)
+        public async Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<int> ids)
         {
-            return await _context.Products.FindAsync(id);
+            var idList = ids.Distinct().ToList();
+            return await _context.Products
+                .AsNoTracking()
+                .Where(p => idList.Contains(p.Id))
+                .ToListAsync();
         }
 
-        public void Add(Product product)
+        public async Task<Product?> GetByIdAsync(int? id)
         {
+            if (id == null)
+                return null;
 
-            _context.Add(product);
-            _context.SaveChanges();
+            return await _context.Products
+                .Include(p => p.ProductCategories)
+                    .ThenInclude(pc => pc.Category)
+                .FirstOrDefaultAsync(p => p.Id == id.Value);
         }
 
-        public void Update(Product product)
+        public async Task<bool> HasSalesAsync(int productId)
         {
-            _context.Update(product);
-            _context.SaveChanges();
+            return await _context.InvoiceProducts
+                .AnyAsync(ip => ip.ProductId == productId);
         }
-        public void Remove(Product product)
+
+        public async Task AddAsync(Product product)
         {
-            _context.Remove(product);
-            _context.SaveChanges();
+            await _context.Products.AddAsync(product);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateAsync(Product product)
+        {
+            _context.Products.Update(product);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task RemoveAsync(Product product)
+        {
+            _context.Products.Remove(product);
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -1,53 +1,59 @@
-﻿@model CleanArch.Application.ViewModels.InvoiceViewModel
+@model CleanArch.Application.ViewModels.InvoiceViewModel
 @using CleanArch.Application.ViewModels
 
 @{
-    ViewBag.Title = "Register new Sales";
+    ViewData["Title"] = "Register new Sale";
     var products = ViewBag.Products as List<ProductViewModel> ?? new();
 }
 
-<h2>Register new Sales</h2>
+<h2>Register new Sale</h2>
 <hr />
-@if (ViewData.ModelState.TryGetValue("", out var errors) && errors.Errors.Any())
+
+@if (ViewData.ModelState.TryGetValue(string.Empty, out var errors) && errors.Errors.Any())
 {
     <div class="alert alert-danger">
         <strong>Erro:</strong> @errors.Errors.First().ErrorMessage
     </div>
 }
 
-<form asp-action="Create" method="post">
-    <table class="table table-bordered">
-        <thead>
-            <tr>
-                <th></th>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Quantity</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (int i = 0; i < products.Count; i++)
-            {
-                <tr>
-                    <td>
-                        <input type="checkbox" name="InvoiceProducts[@i].IsSelected" value="true" />
-                        <input type="hidden" name="InvoiceProducts[@i].ProductId" value="@products[i].Id" />
-                        <input type="hidden" name="InvoiceProducts[@i].Price" value="@products[i].Price" />
-                    </td>
-                    <td>@products[i].Name</td>
-                    <td>@products[i].Price.ToString("C")</td>
-                    <td>
-                        <input type="number" name="InvoiceProducts[@i].Quantity" value="1" min="1" class="form-control" />
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-    <div class="form-group">
-        <div class="col-md-offset-2 col-md-10">
-            <input type="submit" value="Create" class="btn btn-success" />
-            <a asp-action="Index" class="btn btn-info">Back to List</a>
-        </div>
+@if (!products.Any())
+{
+    <div class="alert alert-warning">
+        O catálogo da empresa ainda não possui produtos cadastrados. Solicite ao Administrador o cadastro de produtos.
     </div>
-  
-</form>
+}
+else
+{
+    <form asp-action="Create" method="post">
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 50px;"></th>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th style="width: 160px;">Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < products.Count; i++)
+                {
+                    <tr>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input" name="InvoiceProducts[@i].IsSelected" value="true" />
+                            <input type="hidden" name="InvoiceProducts[@i].ProductId" value="@products[i].Id" />
+                        </td>
+                        <td>@products[i].Name</td>
+                        <td>@products[i].Price.ToString("C")</td>
+                        <td>
+                            <input type="number" name="InvoiceProducts[@i].Quantity" value="1" min="1" class="form-control" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">Confirm Sale</button>
+            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+        </div>
+    </form>
+}

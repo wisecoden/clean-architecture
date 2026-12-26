@@ -1,8 +1,58 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using CleanArch.Domain.Constants
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="py-4">
+    <div class="p-4 mb-4 bg-light rounded-3 border">
+        <h1 class="display-6 fw-semibold">Store &amp; Sales Management</h1>
+        <p class="lead mb-3">
+            Sistema interno de gestão de catálogo e ponto de venda (PDV) construído com ASP.NET Core 8 e Clean Architecture.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Invoice" asp-action="Create" class="btn btn-success">Register Sale</a>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary">View Catalog</a>
+                <a asp-controller="Invoice" asp-action="Index" class="btn btn-outline-secondary">Sales History</a>
+                @if (User.IsInRole(AppRoles.Admin))
+                {
+                    <a asp-controller="Users" asp-action="Index" class="btn btn-outline-dark">Manage Team</a>
+                }
+            </div>
+        }
+        else
+        {
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary">Sign In</a>
+        }
+    </div>
+
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">Demo Admin (Manager)</h5>
+                        <p class="card-text text-muted small">
+                            Gerencia o catálogo de produtos da empresa, cadastra novos vendedores e visualiza/estorna vendas de toda a equipe.
+                        </p>
+                        <div><code>admin@cleanarch.com</code> / <code>Admin@123</code></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">Demo Seller (Cashier)</h5>
+                        <p class="card-text text-muted small">
+                            Consulta o catálogo único da empresa, registra novas vendas e acompanha suas próprias vendas realizadas.
+                        </p>
+                        <div><code>vendedor@cleanarch.com</code> / <code>Vendedor@123</code></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 </div>
