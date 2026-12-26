@@ -1,7 +1,9 @@
 using CleanArch.Application.Interfaces;
 using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
+using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
+using CleanArch.Domain.Validation;
 
 namespace CleanArch.Application.Services
 {
@@ -35,12 +37,19 @@ namespace CleanArch.Application.Services
             if (!_currentUserService.IsAdmin)
                 return ServiceResultViewModel.Fail("Apenas administradores podem criar categorias.");
 
-            var name = model.Name.Trim();
-            if (await _categoryRepository.ExistsByNameAsync(name))
-                return ServiceResultViewModel.Fail("Já existe uma categoria cadastrada com este nome.");
+            try
+            {
+                var category = new Category(model.Name);
+                if (await _categoryRepository.ExistsByNameAsync(category.Name))
+                    return ServiceResultViewModel.Fail("Já existe uma categoria cadastrada com este nome.");
 
-            await _categoryRepository.AddAsync(model.ToEntity());
-            return ServiceResultViewModel.Ok();
+                await _categoryRepository.AddAsync(category);
+                return ServiceResultViewModel.Ok();
+            }
+            catch (DomainExceptionValidation ex)
+            {
+                return ServiceResultViewModel.Fail(ex.Message);
+            }
         }
 
         public async Task<ServiceResultViewModel> UpdateAsync(CategoryViewModel model)
@@ -52,13 +61,19 @@ namespace CleanArch.Application.Services
             if (existing == null)
                 return ServiceResultViewModel.Fail("Categoria não encontrada.");
 
-            var name = model.Name.Trim();
-            if (await _categoryRepository.ExistsByNameAsync(name, model.Id))
-                return ServiceResultViewModel.Fail("Já existe outra categoria cadastrada com este nome.");
+            try
+            {
+                existing.Update(model.Name);
+                if (await _categoryRepository.ExistsByNameAsync(existing.Name, existing.Id))
+                    return ServiceResultViewModel.Fail("Já existe outra categoria cadastrada com este nome.");
 
-            existing.Name = name;
-            await _categoryRepository.UpdateAsync(existing);
-            return ServiceResultViewModel.Ok();
+                await _categoryRepository.UpdateAsync(existing);
+                return ServiceResultViewModel.Ok();
+            }
+            catch (DomainExceptionValidation ex)
+            {
+                return ServiceResultViewModel.Fail(ex.Message);
+            }
         }
 
         public async Task<ServiceResultViewModel> RemoveAsync(int? id)

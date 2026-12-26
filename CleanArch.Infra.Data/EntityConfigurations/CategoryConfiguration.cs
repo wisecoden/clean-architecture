@@ -18,9 +18,9 @@ namespace CleanArch.Infra.Data.EntityConfigurations
                 .IsUnique();
 
             builder.HasData(
-                new Category { Id = 1, Name = "Mercearia" },
-                new Category { Id = 2, Name = "Ferragem" },
-                new Category { Id = 3, Name = "Papelaria" }
+                new Category(1, "Mercearia"),
+                new Category(2, "Ferragem"),
+                new Category(3, "Papelaria")
             );
         }
     }

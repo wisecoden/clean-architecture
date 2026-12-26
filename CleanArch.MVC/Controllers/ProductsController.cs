@@ -73,7 +73,16 @@ namespace CleanArch.MVC.Controllers
         {
             if (ModelState.IsValid)
             {
-                await _productService.AddAsync(product);
+                var result = await _productService.AddAsync(product);
+                if (!result.Success)
+                {
+                    foreach (var error in result.Errors)
+                        ModelState.AddModelError(string.Empty, error);
+
+                    await PopulateCategoriesViewBagAsync(product.CategoryIds);
+                    return View(product);
+                }
+
                 return RedirectToAction(nameof(Index));
             }
 

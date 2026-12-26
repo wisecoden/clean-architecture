@@ -1,9 +1,9 @@
 using CleanArch.Application.Interfaces;
 using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
-using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
 using CleanArch.Domain.Pagination;
+using CleanArch.Domain.Validation;
 
 namespace CleanArch.Application.Services
 {
@@ -46,14 +46,23 @@ namespace CleanArch.Application.Services
             return product?.ToViewModel();
         }
 
-        public async Task AddAsync(ProductViewModel model)
+        public async Task<ServiceResultViewModel> AddAsync(ProductViewModel model)
         {
-            EnsureAdmin();
+            if (!_currentUserService.IsAdmin)
+                return ServiceResultViewModel.Fail("Apenas administradores podem cadastrar produtos.");
 
-            var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
-            var product = model.ToEntity(allowedCategoryIds);
+            try
+            {
+                var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
+                var product = model.ToEntity(allowedCategoryIds);
 
-            await _productRepository.AddAsync(product);
+                await _productRepository.AddAsync(product);
+                return ServiceResultViewModel.Ok();
+            }
+            catch (DomainExceptionValidation ex)
+            {
+                return ServiceResultViewModel.Fail(ex.Message);
+            }
         }
 
         public async Task<ServiceResultViewModel> UpdateAsync(ProductViewModel model)
@@ -65,23 +74,20 @@ namespace CleanArch.Application.Services
             if (existing == null)
                 return ServiceResultViewModel.Fail("Produto não encontrado.");
 
-            existing.Name = model.Name.Trim();
-            existing.Description = model.Description.Trim();
-            existing.Price = model.Price;
-
-            var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
-            existing.ProductCategories.Clear();
-            foreach (var categoryId in allowedCategoryIds)
+            try
             {
-                existing.ProductCategories.Add(new ProductCategory
-                {
-                    ProductId = existing.Id,
-                    CategoryId = categoryId
-                });
-            }
+                existing.Update(model.Name, model.Description, model.Price);
 
-            await _productRepository.UpdateAsync(existing);
-            return ServiceResultViewModel.Ok();
+                var allowedCategoryIds = await FilterAllowedCategoryIdsAsync(model.CategoryIds);
+                existing.SetCategories(allowedCategoryIds);
+
+                await _productRepository.UpdateAsync(existing);
+                return ServiceResultViewModel.Ok();
+            }
+            catch (DomainExceptionValidation ex)
+            {
+                return ServiceResultViewModel.Fail(ex.Message);
+            }
         }
 
         public async Task<ServiceResultViewModel> RemoveAsync(int? id)
@@ -98,12 +104,6 @@ namespace CleanArch.Application.Services
 
             await _productRepository.RemoveAsync(product);
             return ServiceResultViewModel.Ok();
-        }
-
-        private void EnsureAdmin()
-        {
-            if (!_currentUserService.IsAdmin)
-                throw new UnauthorizedAccessException("Apenas administradores podem gerenciar o catálogo de produtos.");
         }
 
         private async Task<List<int>> FilterAllowedCategoryIdsAsync(IEnumerable<int>? requestedIds)

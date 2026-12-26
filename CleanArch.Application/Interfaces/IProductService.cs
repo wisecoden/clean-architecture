@@ -8,7 +8,7 @@ namespace CleanArch.Application.Interfaces
         Task<IEnumerable<ProductViewModel>> GetProductsAsync();
         Task<PagedResult<ProductViewModel>> GetPagedAsync(ProductFilter filter);
         Task<ProductViewModel?> GetByIdAsync(int? id);
-        Task AddAsync(ProductViewModel product);
+        Task<ServiceResultViewModel> AddAsync(ProductViewModel product);
         Task<ServiceResultViewModel> UpdateAsync(ProductViewModel product);
         Task<ServiceResultViewModel> RemoveAsync(int? id);
     }

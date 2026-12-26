@@ -4,6 +4,7 @@ using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
 using CleanArch.Domain.Pagination;
+using CleanArch.Domain.Validation;
 
 namespace CleanArch.Application.Services
 {
@@ -98,31 +99,26 @@ namespace CleanArch.Application.Services
             if (dbProducts.Count != productIds.Count)
                 return ServiceResultViewModel.Fail("Um ou mais produtos selecionados são inválidos.");
 
-            var invoiceProducts = selectedItems
-                .GroupBy(p => p.ProductId)
-                .Select(group =>
-                {
-                    var dbProduct = dbProducts[group.Key];
-                    return new InvoiceProduct
-                    {
-                        ProductId = dbProduct.Id,
-                        Quantity = group.Sum(item => item.Quantity),
-                        Price = dbProduct.Price
-                    };
-                })
-                .ToList();
-
-            var invoice = new Invoice
+            try
             {
-                UserId = userId,
-                SellerEmail = _currentUserService.Email ?? "Desconhecido",
-                CreatedAt = DateTime.Now,
-                Total = invoiceProducts.Sum(ip => ip.Quantity * ip.Price),
-                InvoiceProducts = invoiceProducts
-            };
+                var domainItems = selectedItems.Select(item =>
+                {
+                    var dbProduct = dbProducts[item.ProductId];
+                    return (dbProduct.Id, item.Quantity, dbProduct.Price);
+                });
 
-            await _invoiceRepository.AddAsync(invoice);
-            return ServiceResultViewModel.Ok();
+                var invoice = new Invoice(
+                    userId,
+                    _currentUserService.Email ?? "Desconhecido",
+                    domainItems);
+
+                await _invoiceRepository.AddAsync(invoice);
+                return ServiceResultViewModel.Ok();
+            }
+            catch (DomainExceptionValidation ex)
+            {
+                return ServiceResultViewModel.Fail(ex.Message);
+            }
         }
 
         public async Task DeleteAsync(int id)

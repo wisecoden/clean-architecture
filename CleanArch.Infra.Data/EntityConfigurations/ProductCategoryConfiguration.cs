@@ -21,10 +21,10 @@ namespace CleanArch.Infra.Data.EntityConfigurations
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.HasData(
-                new ProductCategory { ProductId = 1, CategoryId = 3 },
-                new ProductCategory { ProductId = 2, CategoryId = 3 },
-                new ProductCategory { ProductId = 3, CategoryId = 3 },
-                new ProductCategory { ProductId = 4, CategoryId = 2 }
+                new ProductCategory(1, 3),
+                new ProductCategory(2, 3),
+                new ProductCategory(3, 3),
+                new ProductCategory(4, 2)
             );
         }
     }

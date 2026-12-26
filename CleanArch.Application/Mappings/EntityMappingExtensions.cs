@@ -17,11 +17,9 @@ namespace CleanArch.Application.Mappings
 
         public static Category ToEntity(this CategoryViewModel viewModel)
         {
-            return new Category
-            {
-                Id = viewModel.Id,
-                Name = viewModel.Name.Trim()
-            };
+            return viewModel.Id > 0
+                ? new Category(viewModel.Id, viewModel.Name)
+                : new Category(viewModel.Name);
         }
 
         public static ProductViewModel ToViewModel(this Product product)
@@ -44,26 +42,11 @@ namespace CleanArch.Application.Mappings
 
         public static Product ToEntity(this ProductViewModel viewModel, IEnumerable<int>? validCategoryIds = null)
         {
-            var product = new Product
-            {
-                Id = viewModel.Id,
-                Name = viewModel.Name.Trim(),
-                Description = viewModel.Description.Trim(),
-                Price = viewModel.Price
-            };
+            var product = viewModel.Id > 0
+                ? new Product(viewModel.Id, viewModel.Name, viewModel.Description, viewModel.Price)
+                : new Product(viewModel.Name, viewModel.Description, viewModel.Price);
 
-            if (validCategoryIds != null)
-            {
-                product.ProductCategories = validCategoryIds
-                    .Distinct()
-                    .Select(categoryId => new ProductCategory
-                    {
-                        CategoryId = categoryId,
-                        Product = product
-                    })
-                    .ToList();
-            }
-
+            product.SetCategories(validCategoryIds);
             return product;
         }
 
