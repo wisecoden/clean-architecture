@@ -1,42 +1,145 @@
+@model CleanArch.Application.ViewModels.DashboardViewModel
 @using CleanArch.Domain.Constants
+
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Painel Principal";
 }
 
-<div class="py-4">
-    <div class="p-4 mb-4 bg-light rounded-3 border">
-        <h1 class="display-6 fw-semibold">Store &amp; Sales Management</h1>
-        <p class="lead mb-3">
-            Sistema interno de gestão de catálogo e ponto de venda (PDV) construído com ASP.NET Core 8 e Clean Architecture.
-        </p>
-
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <div class="d-flex flex-wrap gap-2">
-                <a asp-controller="Invoice" asp-action="Create" class="btn btn-success">Register Sale</a>
-                <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary">View Catalog</a>
-                <a asp-controller="Invoice" asp-action="Index" class="btn btn-outline-secondary">Sales History</a>
-                @if (User.IsInRole(AppRoles.Admin))
-                {
-                    <a asp-controller="Users" asp-action="Index" class="btn btn-outline-dark">Manage Team</a>
-                }
-            </div>
-        }
-        else
-        {
-            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary">Sign In</a>
-        }
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="mb-0">@(Model.IsAdmin ? "Visão Geral da Loja" : "Meu Painel de Vendas")</h2>
+            <small class="text-muted">
+                @(Model.IsAdmin
+                    ? "Métricas consolidadas de toda a operação e equipe comercial."
+                    : "Resumo das vendas registradas pela sua conta.")
+            </small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Invoice" asp-action="Create" class="btn btn-success">+ Nova Venda</a>
+            @if (Model.IsAdmin)
+            {
+                <a asp-controller="Products" asp-action="Create" class="btn btn-outline-primary">+ Novo Produto</a>
+                <a asp-controller="Categories" asp-action="Create" class="btn btn-outline-secondary">+ Nova Categoria</a>
+            }
+        </div>
     </div>
 
-    @if (User.Identity?.IsAuthenticated != true)
-    {
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100 bg-primary bg-opacity-10">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">
+                        @(Model.IsAdmin ? "Faturamento Total" : "Meu Total Vendido")
+                    </div>
+                    <div class="fs-3 fw-bold text-primary mt-1">@Model.TotalRevenue.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100 bg-success bg-opacity-10">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">
+                        @(Model.IsAdmin ? "Vendas Realizadas" : "Minhas Vendas")
+                    </div>
+                    <div class="fs-3 fw-bold text-success mt-1">@Model.TotalSales</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100 bg-info bg-opacity-10">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Ticket Médio</div>
+                    <div class="fs-3 fw-bold text-dark mt-1">@Model.AverageTicket.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100 bg-light border">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Catálogo Ativo</div>
+                    <div class="fs-3 fw-bold mt-1">@Model.TotalProducts <span class="fs-6 fw-normal text-muted">produtos</span></div>
+                    <div class="small text-muted">em @Model.TotalCategories categoria(s)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fs-6 fw-semibold">
+                @(Model.IsAdmin ? "Últimas 5 Vendas da Equipe" : "Minhas Últimas 5 Vendas")
+            </h5>
+            <a asp-controller="Invoice" asp-action="Index" class="btn btn-link btn-sm text-decoration-none">Ver histórico completo &rarr;</a>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.RecentSales.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    Nenhuma venda registrada até o momento. Clique em <strong>+ Nova Venda</strong> para registrar a primeira venda.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3"># Venda</th>
+                                <th>Data / Hora</th>
+                                @if (Model.IsAdmin)
+                                {
+                                    <th>Vendedor</th>
+                                }
+                                <th class="text-center">Itens</th>
+                                <th class="text-end pe-3">Valor Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in Model.RecentSales)
+                            {
+                                <tr>
+                                    <td class="ps-3 fw-semibold">#@sale.Id</td>
+                                    <td>@sale.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <td>@sale.SellerEmail</td>
+                                    }
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">@sale.InvoiceProducts.Sum(i => i.Quantity) un.</span>
+                                    </td>
+                                    <td class="text-end pe-3 fw-semibold">@sale.Total.ToString("C")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="py-4">
+        <div class="p-4 mb-4 bg-light rounded-3 border shadow-sm">
+            <h1 class="display-6 fw-bold">CleanArch PDV &amp; Gestão de Catálogo</h1>
+            <p class="lead mb-3">
+                Sistema corporativo interno para gestão de produtos, categorias e registro de vendas com controle de acesso por perfis (<strong>Admin</strong> e <strong>Vendedor</strong>), construído com <strong>ASP.NET Core 8</strong> e <strong>Clean Architecture</strong>.
+            </p>
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary">Entrar no Sistema</a>
+        </div>
+
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body">
-                        <h5 class="card-title">Demo Admin (Manager)</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title mb-0">Conta Demo — Administrador</h5>
+                            <span class="badge bg-primary">Admin</span>
+                        </div>
                         <p class="card-text text-muted small">
-                            Gerencia o catálogo de produtos da empresa, cadastra novos vendedores e visualiza/estorna vendas de toda a equipe.
+                            Gerencia o catálogo único de produtos e categorias, cadastra novos colaboradores, acompanha o faturamento consolidado e pode estornar vendas.
                         </p>
                         <div><code>admin@cleanarch.com</code> / <code>Admin@123</code></div>
                     </div>
@@ -45,14 +148,17 @@
             <div class="col-md-6">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body">
-                        <h5 class="card-title">Demo Seller (Cashier)</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title mb-0">Conta Demo — Vendedor / Caixa</h5>
+                            <span class="badge bg-secondary">Vendedor</span>
+                        </div>
                         <p class="card-text text-muted small">
-                            Consulta o catálogo único da empresa, registra novas vendas e acompanha suas próprias vendas realizadas.
+                            Consulta o catálogo compartilhado da empresa, registra novas vendas no caixa e acompanha suas métricas e histórico individual.
                         </p>
                         <div><code>vendedor@cleanarch.com</code> / <code>Vendedor@123</code></div>
                     </div>
                 </div>
             </div>
         </div>
-    }
-</div>
+    </div>
+}

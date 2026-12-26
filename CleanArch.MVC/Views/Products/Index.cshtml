@@ -2,7 +2,7 @@
 @using CleanArch.Domain.Constants
 
 @{
-    ViewData["Title"] = "Products Catalog";
+    ViewData["Title"] = "Catálogo de Produtos";
     var isAdmin = User.IsInRole(AppRoles.Admin);
     var paged = Model.Products;
 }
@@ -11,7 +11,7 @@
     <h2>@ViewData["Title"]</h2>
     @if (isAdmin)
     {
-        <a asp-action="Create" class="btn btn-primary">Register New</a>
+        <a asp-action="Create" class="btn btn-primary">+ Novo Produto</a>
     }
 </div>
 <hr />
@@ -19,18 +19,18 @@
 <form asp-action="Index" method="get" class="card card-body bg-light mb-3 shadow-sm">
     <div class="row g-2 align-items-end">
         <div class="col-md-5">
-            <label for="searchTerm" class="form-label fw-semibold small mb-1">Search Product</label>
+            <label for="searchTerm" class="form-label fw-semibold small mb-1">Buscar Produto</label>
             <input type="text"
                    id="searchTerm"
                    name="searchTerm"
                    value="@Model.SearchTerm"
                    class="form-control"
-                   placeholder="Search by name or description..." />
+                   placeholder="Pesquisar por nome ou descrição..." />
         </div>
         <div class="col-md-4">
-            <label for="categoryId" class="form-label fw-semibold small mb-1">Category</label>
+            <label for="categoryId" class="form-label fw-semibold small mb-1">Categoria</label>
             <select id="categoryId" name="categoryId" class="form-select">
-                <option value="">All Categories</option>
+                <option value="">Todas as Categorias</option>
                 @foreach (var category in Model.Categories)
                 {
                     <option value="@category.Id" selected="@(Model.CategoryId == category.Id ? "selected" : null)">
@@ -40,10 +40,10 @@
             </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
             @if (Model.HasActiveFilters)
             {
-                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpar</a>
             }
         </div>
     </div>
@@ -65,19 +65,19 @@
 else
 {
     <div class="d-flex justify-content-between align-items-center mb-2 text-muted small">
-        <span>Showing <strong>@paged.Items.Count</strong> of <strong>@paged.TotalCount</strong> product(s)</span>
-        <span>Page <strong>@paged.PageNumber</strong> of <strong>@Math.Max(1, paged.TotalPages)</strong></span>
+        <span>Exibindo <strong>@paged.Items.Count</strong> de <strong>@paged.TotalCount</strong> produto(s)</span>
+        <span>Página <strong>@paged.PageNumber</strong> de <strong>@Math.Max(1, paged.TotalPages)</strong></span>
     </div>
 
     <div class="table-responsive">
         <table class="table table-striped align-middle">
             <thead class="table-light">
                 <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Categories</th>
-                    <th scope="col">Price</th>
-                    <th scope="col" class="text-center">Actions</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Descrição</th>
+                    <th scope="col">Categorias</th>
+                    <th scope="col">Preço</th>
+                    <th scope="col" class="text-center">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -101,11 +101,11 @@ else
                         </td>
                         <td>@item.Price.ToString("C")</td>
                         <td class="text-center">
-                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Details</a>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Detalhes</a>
                             @if (isAdmin)
                             {
-                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">Edit</a>
-                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Delete</a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">Editar</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Excluir</a>
                             }
                         </td>
                     </tr>
@@ -116,14 +116,14 @@ else
 
     @if (paged.TotalPages > 1)
     {
-        <nav aria-label="Products pagination" class="mt-3">
+        <nav aria-label="Paginação de produtos" class="mt-3">
             <ul class="pagination justify-content-center">
                 <li class="page-item @(paged.HasPreviousPage ? "" : "disabled")">
                     <a class="page-link"
                        asp-action="Index"
                        asp-route-searchTerm="@Model.SearchTerm"
                        asp-route-categoryId="@Model.CategoryId"
-                       asp-route-page="@(paged.PageNumber - 1)">Previous</a>
+                       asp-route-page="@(paged.PageNumber - 1)">Anterior</a>
                 </li>
 
                 @for (int p = 1; p <= paged.TotalPages; p++)
@@ -142,7 +142,7 @@ else
                        asp-action="Index"
                        asp-route-searchTerm="@Model.SearchTerm"
                        asp-route-categoryId="@Model.CategoryId"
-                       asp-route-page="@(paged.PageNumber + 1)">Next</a>
+                       asp-route-page="@(paged.PageNumber + 1)">Próxima</a>
                 </li>
             </ul>
         </nav>

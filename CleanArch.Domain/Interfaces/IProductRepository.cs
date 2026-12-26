@@ -5,6 +5,7 @@ namespace CleanArch.Domain.Interfaces
 {
     public interface IProductRepository
     {
+        Task<int> CountAsync();
         Task<IEnumerable<Product>> GetProductsAsync();
         Task<PagedResult<Product>> GetPagedAsync(ProductFilter filter);
         Task<IEnumerable<Product>> GetByIdsAsync(IEnumerable<int> ids);

@@ -1,7 +1,7 @@
 @model CleanArch.Application.ViewModels.ProductViewModel
 
 @{
-    ViewData["Title"] = "Edit Product";
+    ViewData["Title"] = "Editar Produto";
     var categories = ViewBag.Categories as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
 }
 
@@ -33,7 +33,7 @@
             </div>
 
             <div class="mb-4">
-                <label class="form-label fw-semibold">Categories</label>
+                <label class="form-label fw-semibold">Categorias</label>
                 <div>
                     @foreach (var category in categories)
                     {
@@ -54,8 +54,8 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Save</button>
-                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                <a asp-action="Index" class="btn btn-secondary">Voltar</a>
             </div>
         </form>
     </div>

@@ -2,12 +2,12 @@
 @using CleanArch.Domain.Constants
 
 @{
-    ViewData["Title"] = "Team Management";
+    ViewData["Title"] = "Gestão de Equipe";
 }
 
 <div class="d-flex justify-content-between align-items-center">
     <h2>@ViewData["Title"]</h2>
-    <a asp-action="Create" class="btn btn-primary">Register Employee</a>
+    <a asp-action="Create" class="btn btn-primary">+ Novo Colaborador</a>
 </div>
 <hr />
 
@@ -20,8 +20,8 @@
     <table class="table table-striped align-middle">
         <thead class="table-light">
             <tr>
-                <th>Email</th>
-                <th>Role</th>
+                <th>E-mail</th>
+                <th>Perfil</th>
             </tr>
         </thead>
         <tbody>
@@ -36,7 +36,7 @@
                         }
                         else
                         {
-                            <span class="badge bg-secondary">Seller</span>
+                            <span class="badge bg-secondary">Vendedor</span>
                         }
                     </td>
                 </tr>

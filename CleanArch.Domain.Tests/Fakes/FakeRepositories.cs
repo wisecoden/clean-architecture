@@ -25,6 +25,8 @@ namespace CleanArch.Domain.Tests.Fakes
                 _nextId = Categories.Max(c => c.Id) + 1;
         }
 
+        public Task<int> CountAsync() => Task.FromResult(Categories.Count);
+
         public Task<IEnumerable<Category>> GetAllAsync() =>
             Task.FromResult<IEnumerable<Category>>(Categories.OrderBy(c => c.Name).ToList());
 
@@ -72,6 +74,8 @@ namespace CleanArch.Domain.Tests.Fakes
                 _nextId = Products.Max(p => p.Id) + 1;
         }
 
+        public Task<int> CountAsync() => Task.FromResult(Products.Count);
+
         public Task<IEnumerable<Product>> GetProductsAsync() =>
             Task.FromResult<IEnumerable<Product>>(Products.ToList());
 
@@ -113,6 +117,21 @@ namespace CleanArch.Domain.Tests.Fakes
     public sealed class FakeInvoiceRepository : IInvoiceRepository
     {
         public List<Invoice> Invoices { get; } = new();
+
+        public Task<(int TotalSales, decimal TotalRevenue, IReadOnlyList<Invoice> RecentInvoices)> GetSummaryAsync(
+            string? userId = null,
+            int recentLimit = 5)
+        {
+            IEnumerable<Invoice> query = Invoices;
+            if (!string.IsNullOrWhiteSpace(userId))
+                query = query.Where(i => i.UserId == userId);
+
+            var list = query.OrderByDescending(i => i.CreatedAt).ToList();
+            return Task.FromResult<(int, decimal, IReadOnlyList<Invoice>)>((
+                list.Count,
+                list.Sum(i => i.Total),
+                list.Take(recentLimit).ToList()));
+        }
 
         public Task<IEnumerable<Invoice>> GetAllAsync() =>
             Task.FromResult<IEnumerable<Invoice>>(Invoices.ToList());

@@ -3,7 +3,7 @@
 
 @{
     var isAdmin = User.IsInRole(AppRoles.Admin);
-    ViewData["Title"] = isAdmin ? "Sales Management (All Company Sales)" : "My Registered Sales";
+    ViewData["Title"] = isAdmin ? "Gestão de Vendas (Toda a Equipe)" : "Minhas Vendas Registradas";
     var paged = Model.Invoices;
     var startStr = Model.StartDate?.ToString("yyyy-MM-dd");
     var endStr = Model.EndDate?.ToString("yyyy-MM-dd");
@@ -11,37 +11,37 @@
 
 <div class="d-flex justify-content-between align-items-center">
     <h2>@ViewData["Title"]</h2>
-    <a asp-action="Create" class="btn btn-primary">Register New Sale</a>
+    <a asp-action="Create" class="btn btn-primary">+ Nova Venda</a>
 </div>
 <hr />
 
 <form asp-action="Index" method="get" class="card card-body bg-light mb-3 shadow-sm">
     <div class="row g-2 align-items-end">
         <div class="@(isAdmin ? "col-md-3" : "col-md-4")">
-            <label for="startDate" class="form-label fw-semibold small mb-1">Start Date</label>
+            <label for="startDate" class="form-label fw-semibold small mb-1">Data Inicial</label>
             <input type="date" id="startDate" name="startDate" value="@startStr" class="form-control" />
         </div>
         <div class="@(isAdmin ? "col-md-3" : "col-md-4")">
-            <label for="endDate" class="form-label fw-semibold small mb-1">End Date</label>
+            <label for="endDate" class="form-label fw-semibold small mb-1">Data Final</label>
             <input type="date" id="endDate" name="endDate" value="@endStr" class="form-control" />
         </div>
         @if (isAdmin)
         {
             <div class="col-md-3">
-                <label for="sellerSearch" class="form-label fw-semibold small mb-1">Seller Email</label>
+                <label for="sellerSearch" class="form-label fw-semibold small mb-1">E-mail do Vendedor</label>
                 <input type="text"
                        id="sellerSearch"
                        name="sellerSearch"
                        value="@Model.SellerSearch"
                        class="form-control"
-                       placeholder="Filter by seller..." />
+                       placeholder="Filtrar por vendedor..." />
             </div>
         }
         <div class="@(isAdmin ? "col-md-3" : "col-md-4") d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
             @if (Model.HasActiveFilters)
             {
-                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpar</a>
             }
         </div>
     </div>
@@ -63,8 +63,8 @@
 else
 {
     <div class="d-flex justify-content-between align-items-center mb-2 text-muted small">
-        <span>Showing <strong>@paged.Items.Count</strong> of <strong>@paged.TotalCount</strong> sale(s)</span>
-        <span>Page <strong>@paged.PageNumber</strong> of <strong>@Math.Max(1, paged.TotalPages)</strong></span>
+        <span>Exibindo <strong>@paged.Items.Count</strong> de <strong>@paged.TotalCount</strong> venda(s)</span>
+        <span>Página <strong>@paged.PageNumber</strong> de <strong>@Math.Max(1, paged.TotalPages)</strong></span>
     </div>
 
     foreach (var invoice in paged.Items)
@@ -72,27 +72,27 @@ else
         <div class="card mb-4 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <div>
-                    <strong>ID Sale:</strong> @invoice.Id<br />
-                    <strong>Seller:</strong> @(string.IsNullOrWhiteSpace(invoice.SellerEmail) ? "-" : invoice.SellerEmail)<br />
-                    <strong>Date:</strong> @invoice.CreatedAt.ToString("dd/MM/yyyy HH:mm")<br />
+                    <strong>Venda #@invoice.Id</strong><br />
+                    <strong>Vendedor:</strong> @(string.IsNullOrWhiteSpace(invoice.SellerEmail) ? "-" : invoice.SellerEmail)<br />
+                    <strong>Data:</strong> @invoice.CreatedAt.ToString("dd/MM/yyyy HH:mm")<br />
                     <strong>Total:</strong> @invoice.Total.ToString("C")
                 </div>
 
                 @if (isAdmin)
                 {
                     <form asp-action="Delete" method="post" asp-route-id="@invoice.Id" onsubmit="return confirm('Deseja realmente estornar/excluir esta venda?');">
-                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        <button type="submit" class="btn btn-danger btn-sm">Estornar</button>
                     </form>
                 }
             </div>
             <div class="card-body">
-                <h6 class="card-title fw-semibold">Products</h6>
+                <h6 class="card-title fw-semibold">Itens da Venda</h6>
                 <table class="table table-bordered mb-0">
-                    <thead>
+                    <thead class="table-light">
                         <tr>
-                            <th>Name</th>
-                            <th>Quantity</th>
-                            <th>Price</th>
+                            <th>Produto</th>
+                            <th>Quantidade</th>
+                            <th>Preço Unit.</th>
                             <th>Subtotal</th>
                         </tr>
                     </thead>
@@ -114,7 +114,7 @@ else
 
     @if (paged.TotalPages > 1)
     {
-        <nav aria-label="Sales pagination" class="mt-3">
+        <nav aria-label="Paginação de vendas" class="mt-3">
             <ul class="pagination justify-content-center">
                 <li class="page-item @(paged.HasPreviousPage ? "" : "disabled")">
                     <a class="page-link"
@@ -122,7 +122,7 @@ else
                        asp-route-startDate="@startStr"
                        asp-route-endDate="@endStr"
                        asp-route-sellerSearch="@Model.SellerSearch"
-                       asp-route-page="@(paged.PageNumber - 1)">Previous</a>
+                       asp-route-page="@(paged.PageNumber - 1)">Anterior</a>
                 </li>
 
                 @for (int p = 1; p <= paged.TotalPages; p++)
@@ -143,7 +143,7 @@ else
                        asp-route-startDate="@startStr"
                        asp-route-endDate="@endStr"
                        asp-route-sellerSearch="@Model.SellerSearch"
-                       asp-route-page="@(paged.PageNumber + 1)">Next</a>
+                       asp-route-page="@(paged.PageNumber + 1)">Próxima</a>
                 </li>
             </ul>
         </nav>

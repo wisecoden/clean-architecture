@@ -148,5 +148,41 @@ namespace CleanArch.Domain.Tests.Services
             Assert.False(deleteInUseResult.Success);
             Assert.Single(categoryRepo.Categories);
         }
+
+        [Fact]
+        public async Task DashboardService_GetDashboardAsync_ShouldScopeMetricsByRole()
+        {
+            var productRepo = new FakeProductRepository();
+            productRepo.Seed(
+                new Product(1, "Caderno", "Caderno Capa Dura", 20m),
+                new Product(2, "Caneta", "Caneta Azul 0.7", 5m));
+
+            var categoryRepo = new FakeCategoryRepository();
+            categoryRepo.Seed(new Category(1, "Papelaria"));
+
+            var invoiceRepo = new FakeInvoiceRepository();
+            invoiceRepo.Invoices.Add(new Invoice("seller-1", "v1@cleanarch.com", new[] { (1, 2, 20m) })); // R$ 40
+            invoiceRepo.Invoices.Add(new Invoice("seller-2", "v2@cleanarch.com", new[] { (2, 4, 5m) }));  // R$ 20
+
+            var adminDashboard = await new DashboardService(
+                invoiceRepo,
+                productRepo,
+                categoryRepo,
+                new FakeCurrentUserService { UserId = "admin-1", IsAdmin = true }).GetDashboardAsync();
+
+            var sellerDashboard = await new DashboardService(
+                invoiceRepo,
+                productRepo,
+                categoryRepo,
+                new FakeCurrentUserService { UserId = "seller-1", IsAdmin = false }).GetDashboardAsync();
+
+            Assert.Equal(2, adminDashboard.TotalSales);
+            Assert.Equal(60m, adminDashboard.TotalRevenue);
+            Assert.Equal(30m, adminDashboard.AverageTicket);
+
+            Assert.Equal(1, sellerDashboard.TotalSales);
+            Assert.Equal(40m, sellerDashboard.TotalRevenue);
+            Assert.Equal(40m, sellerDashboard.AverageTicket);
+        }
     }
 }

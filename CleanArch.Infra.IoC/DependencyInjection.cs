@@ -34,6 +34,7 @@ namespace CleanArch.Infra.IoC
 
             services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
             services.AddScoped<IUserManagementService, UserManagementService>();
+            services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IProductRepository, ProductRepository>();
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<ICategoryRepository, CategoryRepository>();

@@ -1,6 +1,16 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Privacidade e Controle de Acesso";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<h2>@ViewData["Title"]</h2>
+<hr />
+
+<p>
+    O <strong>CleanArch PDV</strong> é um sistema corporativo interno com controle de acesso baseado em perfis (RBAC):
+</p>
+
+<ul>
+    <li><strong>Administrador (<code>Admin</code>):</strong> gerencia produtos, categorias, colaboradores da equipe e supervisiona todas as vendas registradas.</li>
+    <li><strong>Vendedor (<code>Seller</code>):</strong> consulta o catálogo compartilhado da empresa, registra vendas e acompanha seu próprio histórico.</li>
+    <li><strong>Cadastro Restrito:</strong> novas contas de acesso só podem ser criadas por um Administrador autenticado.</li>
+</ul>

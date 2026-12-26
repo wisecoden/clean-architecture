@@ -15,6 +15,11 @@ namespace CleanArch.Infra.Data.Repositories
             _context = context;
         }
 
+        public async Task<int> CountAsync()
+        {
+            return await _context.Products.CountAsync();
+        }
+
         public async Task<IEnumerable<Product>> GetProductsAsync()
         {
             return await _context.Products

@@ -2,7 +2,7 @@
 @using CleanArch.Domain.Constants
 
 @{
-    ViewData["Title"] = "Register Employee";
+    ViewData["Title"] = "Cadastrar Colaborador";
 }
 
 <h3>@ViewData["Title"]</h3>
@@ -34,15 +34,15 @@
             <div class="mb-4">
                 <label asp-for="Role" class="form-label fw-semibold"></label>
                 <select asp-for="Role" class="form-select">
-                    <option value="@AppRoles.Seller">Seller (Vendedor / Caixa)</option>
-                    <option value="@AppRoles.Admin">Admin (Gerente / Administrador)</option>
+                    <option value="@AppRoles.Seller">Vendedor / Caixa</option>
+                    <option value="@AppRoles.Admin">Administrador / Gerente</option>
                 </select>
                 <span asp-validation-for="Role" class="text-danger"></span>
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success">Create Account</button>
-                <a asp-action="Index" class="btn btn-secondary">Back to Team</a>
+                <button type="submit" class="btn btn-success">Criar Conta</button>
+                <a asp-action="Index" class="btn btn-secondary">Voltar</a>
             </div>
         </form>
     </div>

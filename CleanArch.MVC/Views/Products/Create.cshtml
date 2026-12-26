@@ -1,7 +1,7 @@
 @model CleanArch.Application.ViewModels.ProductViewModel
 
 @{
-    ViewData["Title"] = "Register new Product";
+    ViewData["Title"] = "Cadastrar Produto";
     var categories = ViewBag.Categories as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
 }
 
@@ -15,13 +15,13 @@
 
             <div class="mb-3">
                 <label asp-for="Name" class="form-label fw-semibold"></label>
-                <input asp-for="Name" class="form-control" />
+                <input asp-for="Name" class="form-control" placeholder="Ex: Grampeador Metálico" />
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label fw-semibold"></label>
-                <input asp-for="Description" class="form-control" />
+                <input asp-for="Description" class="form-control" placeholder="Ex: Grampeador para até 25 folhas" />
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
@@ -32,7 +32,7 @@
             </div>
 
             <div class="mb-4">
-                <label class="form-label fw-semibold">Categories</label>
+                <label class="form-label fw-semibold">Categorias</label>
                 <div>
                     @foreach (var category in categories)
                     {
@@ -53,8 +53,8 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success">Create</button>
-                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                <button type="submit" class="btn btn-success">Salvar Produto</button>
+                <a asp-action="Index" class="btn btn-secondary">Voltar</a>
             </div>
         </form>
     </div>

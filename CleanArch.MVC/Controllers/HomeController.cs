@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CleanArch.Application.Interfaces;
 using CleanArch.Infra.Data.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,15 +7,17 @@ namespace CleanArch.MVC.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
-        public HomeController(ILogger<HomeController> logger)
+        private readonly IDashboardService _dashboardService;
+
+        public HomeController(IDashboardService dashboardService)
         {
-            _logger = logger;
+            _dashboardService = dashboardService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var dashboard = await _dashboardService.GetDashboardAsync();
+            return View(dashboard);
         }
 
         public IActionResult Privacy()

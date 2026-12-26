@@ -15,6 +15,33 @@ namespace CleanArch.Infra.Data.Repositories
             _context = context;
         }
 
+        public async Task<(int TotalSales, decimal TotalRevenue, IReadOnlyList<Invoice> RecentInvoices)> GetSummaryAsync(
+            string? userId = null,
+            int recentLimit = 5)
+        {
+            IQueryable<Invoice> query = _context.Invoices.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                query = query.Where(i => i.UserId == userId);
+            }
+
+            var totalSales = await query.CountAsync();
+            var totalRevenue = totalSales == 0
+                ? 0m
+                : (await query.SumAsync(i => (decimal?)i.Total)) ?? 0m;
+
+            var recentInvoices = await query
+                .OrderByDescending(i => i.CreatedAt)
+                .Take(recentLimit)
+                .Include(i => i.InvoiceProducts)
+                    .ThenInclude(ip => ip.Product)
+                .AsSplitQuery()
+                .ToListAsync();
+
+            return (totalSales, totalRevenue, recentInvoices);
+        }
+
         public async Task<IEnumerable<Invoice>> GetAllAsync()
         {
             return await _context.Invoices

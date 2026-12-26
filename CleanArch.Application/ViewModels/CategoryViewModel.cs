@@ -10,10 +10,10 @@ namespace CleanArch.Application.ViewModels
         [Required(ErrorMessage = "O nome da categoria é obrigatório.")]
         [MinLength(3, ErrorMessage = "O nome deve ter no mínimo 3 caracteres.")]
         [MaxLength(100, ErrorMessage = "O nome deve ter no máximo 100 caracteres.")]
-        [DisplayName("Category Name")]
+        [DisplayName("Nome da Categoria")]
         public string Name { get; set; } = string.Empty;
 
-        [DisplayName("Linked Products")]
+        [DisplayName("Produtos Vinculados")]
         public int ProductCount { get; set; }
     }
 }

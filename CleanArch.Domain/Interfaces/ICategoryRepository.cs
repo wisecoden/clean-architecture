@@ -4,6 +4,7 @@ namespace CleanArch.Domain.Interfaces
 {
     public interface ICategoryRepository
     {
+        Task<int> CountAsync();
         Task<IEnumerable<Category>> GetAllAsync();
         Task<IEnumerable<(Category Category, int ProductCount)>> GetAllWithProductCountAsync();
         Task<Category?> GetByIdAsync(int? id);

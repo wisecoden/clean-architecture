@@ -3,11 +3,11 @@
 @using CleanArch.Application.ViewModels
 
 @{
-    ViewData["Title"] = "Register new Sale";
+    ViewData["Title"] = "Registrar Nova Venda";
     var products = ViewBag.Products as List<ProductViewModel> ?? new();
 }
 
-<h2>Register new Sale</h2>
+<h2>@ViewData["Title"]</h2>
 <hr />
 
 @if (ViewData.ModelState.TryGetValue(string.Empty, out var errors) && errors.Errors.Any())
@@ -30,10 +30,10 @@ else
             <input type="text"
                    id="catalogSearchInput"
                    class="form-control"
-                   placeholder="Quick filter products in catalog..." />
+                   placeholder="Filtro rápido por produto ou categoria..." />
         </div>
         <div class="col-md-6 text-md-end">
-            <span class="badge bg-dark fs-6" id="liveSaleTotal">Selected Total: R$ 0,00</span>
+            <span class="badge bg-dark fs-6" id="liveSaleTotal">Total Selecionado: R$ 0,00</span>
         </div>
     </div>
 
@@ -42,10 +42,10 @@ else
             <thead class="table-light">
                 <tr>
                     <th style="width: 50px;"></th>
-                    <th>Product</th>
-                    <th>Categories</th>
-                    <th>Price</th>
-                    <th style="width: 160px;">Quantity</th>
+                    <th>Produto</th>
+                    <th>Categorias</th>
+                    <th>Preço Unit.</th>
+                    <th style="width: 160px;">Quantidade</th>
                 </tr>
             </thead>
             <tbody>
@@ -89,8 +89,8 @@ else
             </tbody>
         </table>
         <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-success">Confirm Sale</button>
-            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+            <button type="submit" class="btn btn-success">Confirmar Venda</button>
+            <a asp-action="Index" class="btn btn-secondary">Voltar</a>
         </div>
     </form>
 }
@@ -117,7 +117,7 @@ else
                     }
                 }
                 if (totalBadge) {
-                    totalBadge.textContent = 'Selected Total: ' + brlFormatter.format(sum);
+                    totalBadge.textContent = 'Total Selecionado: ' + brlFormatter.format(sum);
                 }
             }
 
