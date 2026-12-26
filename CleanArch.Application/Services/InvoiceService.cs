@@ -3,6 +3,7 @@ using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
+using CleanArch.Domain.Pagination;
 
 namespace CleanArch.Application.Services
 {
@@ -36,6 +37,33 @@ namespace CleanArch.Application.Services
 
             var sellerInvoices = await _invoiceRepository.GetByUserIdAsync(userId);
             return sellerInvoices.Select(i => i.ToViewModel()).ToList();
+        }
+
+        public async Task<PagedResult<InvoiceViewModel>> GetPagedAsync(InvoiceFilter filter)
+        {
+            if (!_currentUserService.IsAdmin)
+            {
+                var userId = _currentUserService.UserId;
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return new PagedResult<InvoiceViewModel>(
+                        Array.Empty<InvoiceViewModel>(),
+                        0,
+                        1,
+                        filter.NormalizedPageSize);
+                }
+
+                filter.UserId = userId;
+                filter.SellerSearch = null;
+            }
+
+            var paged = await _invoiceRepository.GetPagedAsync(filter);
+            var mapped = paged.Items.Select(i => i.ToViewModel()).ToList();
+            return new PagedResult<InvoiceViewModel>(
+                mapped,
+                paged.TotalCount,
+                paged.PageNumber,
+                paged.PageSize);
         }
 
         public async Task<InvoiceViewModel?> GetByIdAsync(int id)

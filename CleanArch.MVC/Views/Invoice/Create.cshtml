@@ -1,4 +1,5 @@
 @model CleanArch.Application.ViewModels.InvoiceViewModel
+@using System.Globalization
 @using CleanArch.Application.ViewModels
 
 @{
@@ -24,12 +25,25 @@
 }
 else
 {
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <input type="text"
+                   id="catalogSearchInput"
+                   class="form-control"
+                   placeholder="Quick filter products in catalog..." />
+        </div>
+        <div class="col-md-6 text-md-end">
+            <span class="badge bg-dark fs-6" id="liveSaleTotal">Selected Total: R$ 0,00</span>
+        </div>
+    </div>
+
     <form asp-action="Create" method="post">
-        <table class="table table-bordered align-middle">
-            <thead>
+        <table class="table table-bordered align-middle" id="saleProductsTable">
+            <thead class="table-light">
                 <tr>
                     <th style="width: 50px;"></th>
                     <th>Product</th>
+                    <th>Categories</th>
                     <th>Price</th>
                     <th style="width: 160px;">Quantity</th>
                 </tr>
@@ -37,15 +51,38 @@ else
             <tbody>
                 @for (int i = 0; i < products.Count; i++)
                 {
-                    <tr>
+                    <tr class="sale-product-row"
+                        data-name="@products[i].Name.ToLowerInvariant()"
+                        data-categories="@string.Join(" ", products[i].CategoryNames).ToLowerInvariant()"
+                        data-price="@products[i].Price.ToString(CultureInfo.InvariantCulture)">
                         <td class="text-center">
-                            <input type="checkbox" class="form-check-input" name="InvoiceProducts[@i].IsSelected" value="true" />
+                            <input type="checkbox"
+                                   class="form-check-input sale-item-check"
+                                   name="InvoiceProducts[@i].IsSelected"
+                                   value="true" />
                             <input type="hidden" name="InvoiceProducts[@i].ProductId" value="@products[i].Id" />
                         </td>
-                        <td>@products[i].Name</td>
+                        <td class="fw-semibold">@products[i].Name</td>
+                        <td>
+                            @if (products[i].CategoryNames.Any())
+                            {
+                                foreach (var cat in products[i].CategoryNames)
+                                {
+                                    <span class="badge bg-secondary me-1">@cat</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
                         <td>@products[i].Price.ToString("C")</td>
                         <td>
-                            <input type="number" name="InvoiceProducts[@i].Quantity" value="1" min="1" class="form-control" />
+                            <input type="number"
+                                   name="InvoiceProducts[@i].Quantity"
+                                   value="1"
+                                   min="1"
+                                   class="form-control sale-item-qty" />
                         </td>
                     </tr>
                 }
@@ -56,4 +93,48 @@ else
             <a asp-action="Index" class="btn btn-secondary">Back to List</a>
         </div>
     </form>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById('catalogSearchInput');
+            const totalBadge = document.getElementById('liveSaleTotal');
+            const rows = Array.from(document.querySelectorAll('.sale-product-row'));
+            if (!rows.length) return;
+
+            const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            function updateTotal() {
+                let sum = 0;
+                for (const row of rows) {
+                    const check = row.querySelector('.sale-item-check');
+                    const qtyInput = row.querySelector('.sale-item-qty');
+                    const price = parseFloat(row.dataset.price || '0');
+                    const qty = parseInt(qtyInput.value || '0', 10);
+                    if (check && check.checked && qty > 0) {
+                        sum += price * qty;
+                    }
+                }
+                if (totalBadge) {
+                    totalBadge.textContent = 'Selected Total: ' + brlFormatter.format(sum);
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function () {
+                    const term = searchInput.value.trim().toLowerCase();
+                    for (const row of rows) {
+                        const haystack = (row.dataset.name + ' ' + row.dataset.categories);
+                        row.style.display = (!term || haystack.includes(term)) ? '' : 'none';
+                    }
+                });
+            }
+
+            for (const row of rows) {
+                row.querySelector('.sale-item-check')?.addEventListener('change', updateTotal);
+                row.querySelector('.sale-item-qty')?.addEventListener('input', updateTotal);
+            }
+        })();
+    </script>
 }

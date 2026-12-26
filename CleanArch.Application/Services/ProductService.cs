@@ -3,6 +3,7 @@ using CleanArch.Application.Mappings;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
+using CleanArch.Domain.Pagination;
 
 namespace CleanArch.Application.Services
 {
@@ -26,6 +27,17 @@ namespace CleanArch.Application.Services
         {
             var products = await _productRepository.GetProductsAsync();
             return products.Select(p => p.ToViewModel()).ToList();
+        }
+
+        public async Task<PagedResult<ProductViewModel>> GetPagedAsync(ProductFilter filter)
+        {
+            var paged = await _productRepository.GetPagedAsync(filter);
+            var mappedItems = paged.Items.Select(p => p.ToViewModel()).ToList();
+            return new PagedResult<ProductViewModel>(
+                mappedItems,
+                paged.TotalCount,
+                paged.PageNumber,
+                paged.PageSize);
         }
 
         public async Task<ProductViewModel?> GetByIdAsync(int? id)

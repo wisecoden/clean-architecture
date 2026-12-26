@@ -5,12 +5,22 @@ namespace CleanArch.Application.Mappings
 {
     public static class EntityMappingExtensions
     {
-        public static CategoryViewModel ToViewModel(this Category category)
+        public static CategoryViewModel ToViewModel(this Category category, int productCount = 0)
         {
             return new CategoryViewModel
             {
                 Id = category.Id,
-                Name = category.Name
+                Name = category.Name,
+                ProductCount = productCount
+            };
+        }
+
+        public static Category ToEntity(this CategoryViewModel viewModel)
+        {
+            return new Category
+            {
+                Id = viewModel.Id,
+                Name = viewModel.Name.Trim()
             };
         }
 

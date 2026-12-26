@@ -1,6 +1,7 @@
 using CleanArch.Application.Interfaces;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Constants;
+using CleanArch.Domain.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,10 +20,32 @@ namespace CleanArch.MVC.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? sellerSearch,
+            DateTime? startDate,
+            DateTime? endDate,
+            int page = 1)
         {
-            var invoices = await _invoiceService.GetAllAsync();
-            return View(invoices);
+            var filter = new InvoiceFilter
+            {
+                SellerSearch = sellerSearch,
+                StartDate = startDate,
+                EndDate = endDate,
+                PageNumber = page,
+                PageSize = 5
+            };
+
+            var pagedInvoices = await _invoiceService.GetPagedAsync(filter);
+
+            var viewModel = new InvoiceIndexViewModel
+            {
+                Invoices = pagedInvoices,
+                SellerSearch = sellerSearch?.Trim(),
+                StartDate = startDate,
+                EndDate = endDate
+            };
+
+            return View(viewModel);
         }
 
         [HttpGet]

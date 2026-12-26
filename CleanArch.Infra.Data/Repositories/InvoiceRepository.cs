@@ -1,5 +1,6 @@
 using CleanArch.Domain.Entities;
 using CleanArch.Domain.Interfaces;
+using CleanArch.Domain.Pagination;
 using CleanArch.Infra.Data.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +34,53 @@ namespace CleanArch.Infra.Data.Repositories
                     .ThenInclude(ip => ip.Product)
                 .OrderByDescending(i => i.CreatedAt)
                 .ToListAsync();
+        }
+
+        public async Task<PagedResult<Invoice>> GetPagedAsync(InvoiceFilter filter)
+        {
+            var page = filter.NormalizedPageNumber;
+            var pageSize = filter.NormalizedPageSize;
+
+            IQueryable<Invoice> query = _context.Invoices.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(filter.UserId))
+            {
+                query = query.Where(i => i.UserId == filter.UserId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.SellerSearch))
+            {
+                var sellerTerm = filter.SellerSearch.Trim();
+                query = query.Where(i => i.SellerEmail.Contains(sellerTerm));
+            }
+
+            if (filter.StartDate.HasValue)
+            {
+                var start = filter.StartDate.Value.Date;
+                query = query.Where(i => i.CreatedAt >= start);
+            }
+
+            if (filter.EndDate.HasValue)
+            {
+                var endExclusive = filter.EndDate.Value.Date.AddDays(1);
+                query = query.Where(i => i.CreatedAt < endExclusive);
+            }
+
+            var totalCount = await query.CountAsync();
+            var totalPages = totalCount == 0 ? 1 : (int)Math.Ceiling((double)totalCount / pageSize);
+            if (page > totalPages)
+                page = totalPages;
+
+            var items = await query
+                .OrderByDescending(i => i.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Include(i => i.InvoiceProducts)
+                    .ThenInclude(ip => ip.Product)
+                .AsSplitQuery()
+                .ToListAsync();
+
+            return new PagedResult<Invoice>(items, totalCount, page, pageSize);
         }
 
         public async Task<Invoice?> GetByIdAsync(int id)

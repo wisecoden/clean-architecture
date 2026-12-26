@@ -1,6 +1,7 @@
 using CleanArch.Application.Interfaces;
 using CleanArch.Application.ViewModels;
 using CleanArch.Domain.Constants;
+using CleanArch.Domain.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -20,10 +21,28 @@ namespace CleanArch.MVC.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchTerm, int? categoryId, int page = 1)
         {
-            var result = await _productService.GetProductsAsync();
-            return View(result);
+            var filter = new ProductFilter
+            {
+                SearchTerm = searchTerm,
+                CategoryId = categoryId,
+                PageNumber = page,
+                PageSize = 8
+            };
+
+            var pagedProducts = await _productService.GetPagedAsync(filter);
+            var categories = (await _categoryService.GetAllAsync()).ToList();
+
+            var viewModel = new ProductIndexViewModel
+            {
+                Products = pagedProducts,
+                SearchTerm = searchTerm?.Trim(),
+                CategoryId = categoryId,
+                Categories = categories
+            };
+
+            return View(viewModel);
         }
 
         [HttpGet]
